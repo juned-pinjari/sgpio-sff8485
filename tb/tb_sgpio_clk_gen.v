@@ -14,6 +14,7 @@ module tb_sgpio_clk_gen;
         .clk(clk),
         .rst_n(rst_n),
         .enable(enable),
+        .active(1'b0),
         .sclk_out(sclk_out),
         .sclk_rise(sclk_rise),
         .sclk_fall(sclk_fall)

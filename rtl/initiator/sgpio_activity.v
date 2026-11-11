@@ -1,9 +1,9 @@
 module sgpio_activity #(
-    parameter NUM_DRIVES = 4,
-    parameter BASE_DIV = 781_250
+    parameter NUM_DRIVES = 4
 ) (
     input  wire                         clk,
     input  wire                         rst_n,
+    input  wire                         tick_64th,     // Shared 1/64 s tick from blink_gen
     input  wire [NUM_DRIVES-1:0]        raw_activity,
     input  wire                         blink_a,
     input  wire                         blink_b,
@@ -19,19 +19,20 @@ module sgpio_activity #(
     output reg  [NUM_DRIVES-1:0]        err_data
 );
 
-    localparam ACT_IDLE = 2'd0;
-    localparam ACT_ON = 2'd1;
+    localparam ACT_IDLE      = 2'd0;
+    localparam ACT_ON        = 2'd1;
     localparam ACT_FORCE_OFF = 2'd2;
 
-    wire [31:0] stretch_limit =
-        ({28'd0, stretch_act_on} + 32'd1) * BASE_DIV;
-    wire [31:0] force_off_limit =
-        ({28'd0, force_act_off} * 32'd8) * BASE_DIV;
-    wire [31:0] max_on_limit =
-        ({28'd0, max_act_on} * 32'd16) * BASE_DIV;
+    // Tick limits based on 1/64 s unit (No multipliers required!)
+    // stretch: (n + 1) ticks (Table 19)
+    wire [7:0] stretch_limit   = {4'd0, stretch_act_on} + 8'd1;
+    // force_off: 8 * n ticks (Table 17)
+    wire [7:0] force_off_limit = {1'b0, force_act_off, 3'b000};
+    // max_on: 16 * n ticks (Table 18; 0 = no maximum limit)
+    wire [7:0] max_on_limit    = {max_act_on, 4'b0000};
 
     reg [1:0] state [0:NUM_DRIVES-1];
-    reg [31:0] count [0:NUM_DRIVES-1];
+    reg [7:0] count [0:NUM_DRIVES-1];
     genvar i;
 
     generate
@@ -41,42 +42,47 @@ module sgpio_activity #(
             always @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     state[i] <= ACT_IDLE;
-                    count[i] <= 32'd0;
+                    count[i] <= 8'd0;
                 end else begin
                     case (state[i])
                         ACT_IDLE: begin
-                            count[i] <= 32'd0;
+                            count[i] <= 8'd0;
                             if (raw_activity[i]) begin
                                 state[i] <= ACT_ON;
-                                count[i] <= 32'd0;
+                                count[i] <= 8'd0;
                             end
                         end
 
                         ACT_ON: begin
-                            if (((max_on_limit != 0) &&
-                                 (count[i] >= max_on_limit - 1'b1)) ||
-                                ((!raw_activity[i]) &&
-                                 (count[i] >= stretch_limit - 1'b1))) begin
-                                state[i] <= ACT_FORCE_OFF;
-                                count[i] <= 32'd0;
-                            end else begin
-                                count[i] <= count[i] + 1'b1;
+                            if (tick_64th) begin
+                                // Figure 12: If max on-time is enabled and expires, force off
+                                if ((max_act_on != 4'd0) && (count[i] >= max_on_limit - 1'b1)) begin
+                                    state[i] <= ACT_FORCE_OFF;
+                                    count[i] <= 8'd0;
+                                // Figure 12: Normal burst ends and stretch expires -> return directly to IDLE
+                                end else if ((!raw_activity[i]) && (count[i] >= stretch_limit - 1'b1)) begin
+                                    state[i] <= ACT_IDLE;
+                                    count[i] <= 8'd0;
+                                end else begin
+                                    count[i] <= count[i] + 1'b1;
+                                end
                             end
                         end
 
                         ACT_FORCE_OFF: begin
-                            if ((force_off_limit == 0) ||
-                                (count[i] >= force_off_limit - 1'b1)) begin
-                                state[i] <= ACT_IDLE;
-                                count[i] <= 32'd0;
-                            end else begin
-                                count[i] <= count[i] + 1'b1;
+                            if (tick_64th) begin
+                                if ((force_act_off == 4'd0) || (count[i] >= force_off_limit - 1'b1)) begin
+                                    state[i] <= ACT_IDLE;
+                                    count[i] <= 8'd0;
+                                end else begin
+                                    count[i] <= count[i] + 1'b1;
+                                end
                             end
                         end
 
                         default: begin
                             state[i] <= ACT_IDLE;
-                            count[i] <= 32'd0;
+                            count[i] <= 8'd0;
                         end
                     endcase
                 end
@@ -84,6 +90,7 @@ module sgpio_activity #(
         end
     endgenerate
 
+    // Mode resolvers (Tables 25 to 27)
     integer j;
     always @* begin
         for (j = 0; j < NUM_DRIVES; j = j + 1) begin

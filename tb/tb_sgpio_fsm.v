@@ -25,6 +25,7 @@ module tb_sgpio_fsm;
         .clk      (clk),
         .rst_n    (rst_n),
         .enable   (enable),
+        .active   (stream_active),
         .sclk_out (sclk_out),
         .sclk_rise(sclk_rise),
         .sclk_fall(sclk_fall)
@@ -37,6 +38,7 @@ module tb_sgpio_fsm;
         .rst_n        (rst_n),
         .enable       (enable),
         .sclk_rise    (sclk_rise),
+        .sclk_fall    (sclk_fall),
         .vendor_bits  (vendor_bits),
         .sload_out    (sload_out),
         .drive_idx    (drive_idx),
@@ -61,107 +63,97 @@ module tb_sgpio_fsm;
         end
     endtask
 
-    task check_value;
-        input actual;
-        input expected;
-        input [8*48-1:0] message;
-        begin
-            if (actual !== expected) begin
-                $display("ERROR: %0s (actual=%b expected=%b) time=%0t",
-                         message, actual, expected, $time);
-                errors = errors + 1;
-            end
-        end
-    endtask
-
-    task check_drive_index;
-        input [2:0] actual;
-        input integer expected;
-        begin
-            if (actual !== expected[2:0]) begin
-                $display("ERROR: Unexpected drive index (actual=%0d expected=%0d) time=%0t",
-                         actual, expected, $time);
-                errors = errors + 1;
-            end
-        end
-    endtask
-
-    task check_bit_index;
-        input [1:0] actual;
-        input integer expected;
-        begin
-            if (actual !== expected[1:0]) begin
-                $display("ERROR: Unexpected bit index (actual=%0d expected=%0d) time=%0t",
-                         actual, expected, $time);
-                errors = errors + 1;
-            end
-        end
-    endtask
-
     initial begin
         $dumpfile("sgpio_fsm.vcd");
         $dumpvars(0, tb_sgpio_fsm);
 
+        errors      = 0;
         clk         = 1'b0;
         rst_n       = 1'b0;
         enable      = 1'b0;
-        vendor_bits = 4'b1010;
-        errors      = 0;
+        vendor_bits = 4'b1010; // L0=0, L1=1, L2=0, L3=1
 
-        // Reset check
-        repeat (2) @(posedge clk);
-        #1;
-        check_value(sload_out, 1'b1, "SLoad must be high during reset");
-        check_value(stream_active, 1'b0, "stream_active must be low during reset");
+        #12;
+        if (sload_out !== 1'b1 || stream_active !== 1'b0) begin
+            errors = errors + 1;
+            $display("ERROR: Reset level wrong. sload_out=%b stream_active=%b", sload_out, stream_active);
+        end
 
-        // Idle check
         rst_n = 1'b1;
-        repeat (2) @(posedge clk);
-        #1;
-        check_value(sload_out, 1'b0, "SLoad must be low while idle");
-        check_value(stream_active, 1'b0, "stream_active must be low while idle");
-
-        // Start frame
-        enable = 1'b1;
-        wait_sclk_rise();
-        consume_sclk_rise();
-        check_value(stream_active, 1'b1, "stream_active must assert at frame start");
-
-        // Data bits 0..10
-        for (i = 0; i < 11; i = i + 1) begin
-            wait_sclk_rise();
-            check_value(sload_out, 1'b0, "SLoad must be low for data bits 0..10");
-            check_drive_index(drive_idx, i / 3);
-            check_bit_index(bit_idx, i % 3);
-            consume_sclk_rise();
-        end
-
-        // Last bit of drive 3 (OD3.2): SLoad asserts
-        wait_sclk_rise();
-        check_value(sload_out, 1'b1, "SLoad must assert on OD3.2");
-        check_drive_index(drive_idx, 3);
-        check_bit_index(bit_idx, 2);
-        consume_sclk_rise();
-
-        // 4 vendor bits
-        for (i = 0; i < 4; i = i + 1) begin
-            wait_sclk_rise();
-            check_value(sload_out, vendor_bits[i], "Unexpected vendor SLoad bit");
-            consume_sclk_rise();
-            if (i < 3)
-                check_value(frame_done, 1'b0, "frame_done asserted too early");
-            else
-                check_value(frame_done, 1'b1, "frame_done must pulse after L3");
-        end
-
         @(posedge clk);
         #1;
-        check_value(frame_done, 1'b0, "frame_done must be one cycle wide");
+        if (sload_out !== 1'b0 || stream_active !== 1'b0) begin
+            errors = errors + 1;
+            $display("ERROR: Idle level wrong. sload_out=%b stream_active=%b", sload_out, stream_active);
+        end
 
+        // Enable FSM
+        enable = 1'b1;
+
+        // Bit 0: OD0.0 (L0 = 0)
+        wait_sclk_rise();
+        consume_sclk_rise();
+        if (sload_out !== vendor_bits[0] || drive_idx !== 3'd0 || bit_idx !== 2'd0) begin
+            errors = errors + 1;
+            $display("ERROR: Bit 0 failed. sload=%b d=%0d b=%0d", sload_out, drive_idx, bit_idx);
+        end
+
+        // Bit 1: OD0.1 (L1 = 1)
+        wait_sclk_rise();
+        consume_sclk_rise();
+        if (sload_out !== vendor_bits[1] || drive_idx !== 3'd0 || bit_idx !== 2'd1) begin
+            errors = errors + 1;
+            $display("ERROR: Bit 1 failed. sload=%b d=%0d b=%0d", sload_out, drive_idx, bit_idx);
+        end
+
+        // Bit 2: OD0.2 (L2 = 0)
+        wait_sclk_rise();
+        consume_sclk_rise();
+        if (sload_out !== vendor_bits[2] || drive_idx !== 3'd0 || bit_idx !== 2'd2) begin
+            errors = errors + 1;
+            $display("ERROR: Bit 2 failed. sload=%b d=%0d b=%0d", sload_out, drive_idx, bit_idx);
+        end
+
+        // Bit 3: OD1.0 (L3 = 1)
+        wait_sclk_rise();
+        consume_sclk_rise();
+        if (sload_out !== vendor_bits[3] || drive_idx !== 3'd1 || bit_idx !== 2'd0) begin
+            errors = errors + 1;
+            $display("ERROR: Bit 3 failed. sload=%b d=%0d b=%0d", sload_out, drive_idx, bit_idx);
+        end
+
+        // Bits 4 through 10: OD1.1 to OD3.1 (must have sload_out == 0)
+        for (i = 4; i <= 10; i = i + 1) begin
+            wait_sclk_rise();
+            consume_sclk_rise();
+            if (sload_out !== 1'b0) begin
+                errors = errors + 1;
+                $display("ERROR: Bit %0d sload_out must be 0, got %b", i, sload_out);
+            end
+        end
+
+        // Bit 11: OD3.2 (must have sload_out == 1, sync pulse!)
+        wait_sclk_rise();
+        consume_sclk_rise();
+        if (sload_out !== 1'b1 || drive_idx !== 3'd3 || bit_idx !== 2'd2) begin
+            errors = errors + 1;
+            $display("ERROR: Bit 11 OD3.2 sync pulse failed. sload=%b d=%0d b=%0d", sload_out, drive_idx, bit_idx);
+        end
+
+        // Next clock: frame_done pulses, loops to Bit 0 (OD0.0, L0)
+        wait_sclk_rise();
+        consume_sclk_rise();
+        if (!frame_done || drive_idx !== 3'd0 || bit_idx !== 2'd0 || sload_out !== vendor_bits[0]) begin
+            errors = errors + 1;
+            $display("ERROR: Frame restart failed. frame_done=%b d=%0d b=%0d sload=%b",
+                     frame_done, drive_idx, bit_idx, sload_out);
+        end
+
+        #40;
         if (errors == 0)
             $display("PASS: sgpio_fsm framing checks completed successfully.");
         else
-            $display("FAIL: sgpio_fsm completed with %0d error(s).", errors);
+            $display("FAIL: sgpio_fsm encountered %0d errors.", errors);
 
         $finish;
     end

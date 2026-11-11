@@ -22,14 +22,15 @@ module tb_sgpio_activity;
     wire [NUM_DRIVES-1:0] loc_data;
     wire [NUM_DRIVES-1:0] err_data;
 
+    reg tick_64th;
     integer errors;
 
     sgpio_activity #(
-        .NUM_DRIVES(NUM_DRIVES),
-        .BASE_DIV(BASE_DIV)
+        .NUM_DRIVES(NUM_DRIVES)
     ) uut (
         .clk(clk),
         .rst_n(rst_n),
+        .tick_64th(tick_64th),
         .raw_activity(raw_activity),
         .blink_a(blink_a),
         .blink_b(blink_b),
@@ -69,6 +70,7 @@ module tb_sgpio_activity;
         errors = 0;
         clk = 1'b0;
         rst_n = 1'b0;
+        tick_64th = 1'b1;
         raw_activity = 2'b00;
         blink_a = 1'b0;
         blink_b = 1'b1;
@@ -121,6 +123,7 @@ module tb_sgpio_activity;
             $display("ERROR: max_act_on code 0 did not disable the maximum");
         end
         raw_activity[0] = 1'b0;
+        repeat (4) @(posedge clk);
 
         check_outputs(1'b0, 1'b0, 1'b1);
         blink_a = 1'b1;

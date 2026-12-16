@@ -197,13 +197,19 @@ The loopback testbench runs these 8 tests: reset levels, frame transmission with
 
 ### Waveforms
 
-The screenshots in [`docs/screenshots/`](docs/screenshots/) were captured on 11 Nov 2026, before the CFG register layout was moved to match Tables 14 and 15. The bus timing they show is unchanged, but the `wr_data` and `rd_data` values on the register interface use the old layout.
+These are from `tb_sgpio_loopback` with the [`wave_loopback.do`](sim/wave_loopback.do) layout. More captures, including the regression transcript, are in [`docs/screenshots/`](docs/screenshots/).
+
+The whole 13.7 us run, covering all 8 tests:
 
 ![Loopback overview](docs/screenshots/sim_wave_loopback_full.png)
 
-![One frame, zoomed](docs/screenshots/sim_wave_loopback_zoom.png)
+From 1000 to 3500 ns, right after `CFG[0] = 0C800000` enables the bus. The target syncs on the first frame, picks up vendor bits `C`, and latches the LEDs (`1001`, `1010`, `1100`) at the end of the first complete frame, around 2070 ns:
 
-![Mid-frame disable](docs/screenshots/sim_wave_loopback_disable.png)
+![First frames, zoomed](docs/screenshots/sim_wave_loopback_zoom.png)
+
+From 7800 to 10500 ns. Writing `CFG[0] = 00000000` at 7850 ns lets the current frame finish, then `SClock` and `SLoad` park low. `CFG[0] = 05800000` at 9250 ns restarts the bus with vendor bits `5`, and the target picks the stream back up without a reset:
+
+![Mid-frame disable and re-enable](docs/screenshots/sim_wave_loopback_disable.png)
 
 ## FPGA build
 

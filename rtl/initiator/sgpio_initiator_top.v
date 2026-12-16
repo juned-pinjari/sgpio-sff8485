@@ -179,6 +179,7 @@ module sgpio_initiator_top #(
         .max_act_on(max_act_on),
         .force_act_off(force_act_off),
         .stretch_act_on(stretch_act_on),
+        .stretch_act_off(stretch_act_off),
         .act_mode(act_mode),
         .loc_mode(loc_mode),
         .err_mode(err_mode),

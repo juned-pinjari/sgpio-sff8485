@@ -66,22 +66,22 @@ module sgpio_fsm #(
     // SLoad output strictly derived from current position (Fig 6 & Clause 7.3)
     always @* begin
         if (!rst_n) begin
-            sload_out = 1'b1; // Reset level: 1 per Clause 7.2
+            sload_out = 1'b1;                                                 // Reset level: 1 per Clause 7.2
         end else if (!stream_active) begin
-            sload_out = 1'b0; // Idle level: 0 per Clause 7.2
+            sload_out = 1'b0;                                                 // Idle level: 0 per Clause 7.2
         end else begin
             if (drive_idx == 3'd0 && bit_idx == 2'd0)
-                sload_out = vendor_bits[0]; // L0 during OD0.0
+                sload_out = vendor_bits[0];                                   // L0 during OD0.0
             else if (drive_idx == 3'd0 && bit_idx == 2'd1)
-                sload_out = vendor_bits[1]; // L1 during OD0.1
+                sload_out = vendor_bits[1];                                   // L1 during OD0.1
             else if (drive_idx == 3'd0 && bit_idx == 2'd2)
-                sload_out = vendor_bits[2]; // L2 during OD0.2
+                sload_out = vendor_bits[2];                                    // L2 during OD0.2
             else if (drive_idx == 3'd1 && bit_idx == 2'd0)
-                sload_out = vendor_bits[3]; // L3 during OD1.0
+                sload_out = vendor_bits[3];                                   // L3 during OD1.0
             else if ((drive_idx == TOTAL_DRIVES - 1) && (bit_idx == 2'd2))
-                sload_out = 1'b1;           // Sync pulse on OD(N-1).2
+                sload_out = 1'b1;                                            // Sync pulse on OD(N-1).2
             else
-                sload_out = 1'b0;           // >=5 zeros before sync pulse
+                sload_out = 1'b0;                                           // >=5 zeros before sync pulse
         end
     end
 

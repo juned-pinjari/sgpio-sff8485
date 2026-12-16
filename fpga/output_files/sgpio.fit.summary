@@ -1,0 +1,16 @@
+Fitter Status : Successful - Wed Dec 16 17:02:11 2026
+Quartus Prime Version : 20.1.1 Build 720 11/11/2020 SJ Lite Edition
+Revision Name : sgpio
+Top-level Entity Name : sgpio_fpga_top
+Family : Cyclone IV E
+Device : EP4CE22F17C6
+Timing Models : Final
+Total logic elements : 369 / 22,320 ( 2 % )
+    Total combinational functions : 364 / 22,320 ( 2 % )
+    Dedicated logic registers : 215 / 22,320 ( < 1 % )
+Total registers : 215
+Total pins : 26 / 154 ( 17 % )
+Total virtual pins : 0
+Total memory bits : 0 / 608,256 ( 0 % )
+Embedded Multiplier 9-bit elements : 0 / 132 ( 0 % )
+Total PLLs : 0 / 4 ( 0 % )

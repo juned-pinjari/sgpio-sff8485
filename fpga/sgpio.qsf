@@ -1,0 +1,71 @@
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE22F17C6
+set_global_assignment -name TOP_LEVEL_ENTITY sgpio_fpga_top
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 20.1.1
+set_global_assignment -name PROJECT_CREATION_TIME_DATE "12:00:00  NOVEMBER 01, 2026"
+set_global_assignment -name LAST_QUARTUS_VERSION "20.1.1 Lite Edition"
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
+set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
+set_global_assignment -name NOMINAL_CORE_SUPPLY_VOLTAGE 1.2V
+set_global_assignment -name SDC_FILE sgpio.sdc
+
+# Source Files
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_clk_gen.v
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_fsm.v
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_serializer.v
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_regfile.v
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_blink_gen.v
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_activity.v
+set_global_assignment -name VERILOG_FILE ../rtl/initiator/sgpio_initiator_top.v
+set_global_assignment -name VERILOG_FILE ../rtl/target/sgpio_target.v
+set_global_assignment -name VERILOG_FILE sgpio_fpga_top.v
+
+# DE0-Nano Board Pin Assignments
+set_location_assignment PIN_R8 -to clk_50m
+set_location_assignment PIN_J15 -to key_rst_n
+
+# Slide Switches
+set_location_assignment PIN_M1 -to sw_activity[0]
+set_location_assignment PIN_T8 -to sw_activity[1]
+set_location_assignment PIN_B9 -to sw_activity[2]
+set_location_assignment PIN_M15 -to sw_activity[3]
+
+# Physical SGPIO Bus Header (GPIO-0 Pins)
+set_location_assignment PIN_D3 -to sgpio_sclk_out
+set_location_assignment PIN_C3 -to sgpio_sload_out
+set_location_assignment PIN_A2 -to sgpio_sdata_out
+
+# Onboard Green LEDs (LED[0..7])
+set_location_assignment PIN_A15 -to led_act_out[0]
+set_location_assignment PIN_A13 -to led_act_out[1]
+set_location_assignment PIN_B13 -to led_act_out[2]
+set_location_assignment PIN_A11 -to led_act_out[3]
+set_location_assignment PIN_D1 -to led_loc_out[0]
+set_location_assignment PIN_F3 -to led_loc_out[1]
+set_location_assignment PIN_B1 -to led_loc_out[2]
+set_location_assignment PIN_L3 -to led_loc_out[3]
+
+# Extended Status Signals on GPIO-0 Header
+set_location_assignment PIN_A3 -to led_err_out[0]
+set_location_assignment PIN_B3 -to led_err_out[1]
+set_location_assignment PIN_B4 -to led_err_out[2]
+set_location_assignment PIN_A4 -to led_err_out[3]
+set_location_assignment PIN_B5 -to led_vendor_out[0]
+set_location_assignment PIN_A5 -to led_vendor_out[1]
+set_location_assignment PIN_D5 -to led_vendor_out[2]
+set_location_assignment PIN_B6 -to led_vendor_out[3]
+set_location_assignment PIN_A6 -to led_synced
+
+# 3.3-V LVTTL Standard per SFF-8485 Clause 5
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to *
+set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
+
+set_global_assignment -name PARTITION_NETLIST_TYPE SOURCE -section_id Top
+set_global_assignment -name PARTITION_FITTER_PRESERVATION_LEVEL PLACEMENT_AND_ROUTING -section_id Top
+set_global_assignment -name PARTITION_COLOR 16764057 -section_id Top
+
+set_global_assignment -name EDA_SIMULATION_TOOL "ModelSim-Altera (Verilog)"
+set_global_assignment -name EDA_OUTPUT_DATA_FORMAT "VERILOG HDL" -section_id eda_simulation
+set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

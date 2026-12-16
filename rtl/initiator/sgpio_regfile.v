@@ -11,8 +11,8 @@ module sgpio_regfile #(
     output reg  [31:0] rd_data,       // 32-bit read data
 
     // Control outputs to FSM and Clock Generator
-    output wire        gpio_enable,   // CFG[0] bit 4
-    output wire [3:0]  vendor_bits,   // CFG[0] bits 27:24
+    output wire        gpio_enable,   // CFG[0] Byte 2 bit 7 (bit 23)
+    output wire [3:0]  vendor_bits,   // CFG[0] bits [27:24] (normal-mode test extension)
 
     // Timing configuration outputs to Blinkers & Activity Stretcher
     output wire [3:0]  blink_rate_a,
@@ -104,16 +104,19 @@ module sgpio_regfile #(
         end else if (wr_en) begin
             case (addr)
                 2'b00: begin
-                    gpio_enable_reg <= wr_data[4];
+                    // Table 14: Byte 2 bit 7 = GPIO ENABLE (bit 23)
+                    gpio_enable_reg <= wr_data[23];
+                    // Optional normal-mode L0..L3 hook on write to RO Byte 3 [27:24]
                     vendor_bits_reg <= wr_data[27:24];
                 end
                 2'b01: begin
-                    blink_rate_a_reg    <= wr_data[3:0];
-                    blink_rate_b_reg    <= wr_data[7:4];
-                    max_act_on_reg      <= wr_data[11:8];
-                    force_act_off_reg   <= wr_data[15:12];
-                    stretch_act_on_reg  <= wr_data[19:16];
-                    stretch_act_off_reg <= wr_data[23:20];
+                    // Table 15: Byte 0 Reserved, Byte 1 Blink B/A, Byte 2 Force/Max, Byte 3 Stretch
+                    blink_rate_a_reg    <= wr_data[11:8];
+                    blink_rate_b_reg    <= wr_data[15:12];
+                    max_act_on_reg      <= wr_data[19:16];
+                    force_act_off_reg   <= wr_data[23:20];
+                    stretch_act_on_reg  <= wr_data[27:24];
+                    stretch_act_off_reg <= wr_data[31:28];
                 end
                 2'b10: begin
                     tx0_reg <= wr_data;
@@ -125,26 +128,28 @@ module sgpio_regfile #(
         end
     end
 
-    wire [7:0] supported_drives_field = (NUM_DRIVES < 4) ? 8'd4 : NUM_DRIVES[7:0];
+    // Table 14: SUPPORTED DRIVE COUNT indicates actual supported drives
+    wire [7:0] supported_drives_field = NUM_DRIVES[7:0];
 
     always @* begin
         case (addr)
             2'b00: rd_data = {
-                supported_drives_field, // [31:24] Byte 3: Plain drive count (Table 14)
-                8'h00,                  // [23:16] Byte 2: Reserved
-                8'h00,                  // [15:8]  Byte 1: Reserved
-                3'd2,                   // [7:5]   GP_REG_COUNT = 2
-                gpio_enable_reg,        // [4]     GPIO_ENABLE
-                4'h0                    // [3:0]   VERSION = 0h
+                supported_drives_field, // [31:24] Byte 3: SUPPORTED DRIVE COUNT (Table 14)
+                gpio_enable_reg,        // [23]    Byte 2 bit 7: GPIO ENABLE
+                3'd2,                   // [22:20] Byte 2 bits 6:4: CFG REGISTER COUNT = 2
+                4'd0,                   // [19:16] Byte 2 bits 3:0: GP REGISTER COUNT = 0
+                4'h0,                   // [15:12] Byte 1 bits 7:4: Reserved
+                4'h0,                   // [11:8]  Byte 1 bits 3:0: VERSION = 0h
+                8'h00                   // [7:0]   Byte 0: Reserved
             };
             2'b01: rd_data = {
-                8'h00,
-                stretch_act_off_reg,
-                stretch_act_on_reg,
-                force_act_off_reg,
-                max_act_on_reg,
-                blink_rate_b_reg,
-                blink_rate_a_reg
+                stretch_act_off_reg,    // [31:28] Byte 3 bits 7:4: STRETCH ACTIVITY OFF
+                stretch_act_on_reg,     // [27:24] Byte 3 bits 3:0: STRETCH ACTIVITY ON
+                force_act_off_reg,      // [23:20] Byte 2 bits 7:4: FORCE ACTIVITY OFF
+                max_act_on_reg,         // [19:16] Byte 2 bits 3:0: MAXIMUM ACTIVITY ON
+                blink_rate_b_reg,       // [15:12] Byte 1 bits 7:4: BLINK GENERATOR RATE B
+                blink_rate_a_reg,       // [11:8]  Byte 1 bits 3:0: BLINK GENERATOR RATE A
+                8'h00                   // [7:0]   Byte 0: Reserved
             };
             2'b10: rd_data = tx0_reg;
             2'b11: rd_data = tx1_reg;

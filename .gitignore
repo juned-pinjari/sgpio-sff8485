@@ -27,6 +27,9 @@ fpga/simulation/
 # SFF-8485 specification (copyrighted; get it from SNIA)
 docs/PUBLISHED_SFF8485.PDF
 
+# Private engineering notes
+docs/ENGINEERING_LOG.md
+
 # Generated submission artifacts
 JUNED-PINJARI_ELEC_5S_5.pdf
 *_PROJECT-FILES.zip

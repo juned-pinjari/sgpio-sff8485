@@ -1,6 +1,3 @@
-# Documentation & local notes
-docs/
-
 # ModelSim temporary outputs
 sim/work/
 sim/transcript
@@ -8,3 +5,28 @@ modelsim.ini
 *.wlf
 wlft*
 *.vcd
+
+# Quartus temporary databases and intermediate reports
+fpga/db/
+fpga/incremental_db/
+fpga/output_files/*.rpt
+fpga/output_files/*.smsg
+fpga/output_files/*.jdi
+fpga/output_files/*.sld
+fpga/output_files/*.pin
+fpga/output_files/*.done
+fpga/output_files/*.qmsg
+fpga/sgpio.qws
+fpga/*.rpt
+
+# Quartus NativeLink simulation output
+fpga/simulation/
+*.bak
+*.bak[0-9]*
+
+# SFF-8485 specification (copyrighted; get it from SNIA)
+docs/PUBLISHED_SFF8485.PDF
+
+# Generated submission artifacts
+JUNED-PINJARI_ELEC_5S_5.pdf
+*_PROJECT-FILES.zip

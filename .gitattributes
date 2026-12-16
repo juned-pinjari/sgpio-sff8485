@@ -1,0 +1,8 @@
+* text=auto
+
+*.sof  binary
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.PDF  binary
+*.zip  binary
